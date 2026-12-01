@@ -268,11 +268,36 @@ export class TranscriptMagic implements INodeType {
 					};
 					const outputFormat = options.outputFormat ?? 'normalized';
 
-					responseBody = await callTranscriptMagic.call(this, {
+					let response = await callTranscriptMagicFull.call(this, {
 						method: 'POST',
 						url: path,
 						body: { url },
 					});
+
+					// Long videos (Instagram over 2 minutes) are transcribed as a job. The API
+					// holds the request ~25 s, then answers 202 { status: 'processing', jobId }.
+					// Wait for the job, then ask again: the finished job is reused (never
+					// charged twice) and comes back in the platform's normal response shape.
+					if (response.statusCode === 202 && response.body.status === 'processing') {
+						const job = await waitForTranscriptJob.call(this, response.body.jobId, i);
+						response = await callTranscriptMagicFull.call(this, {
+							method: 'POST',
+							url: path,
+							body: { url },
+						});
+						if (response.statusCode === 202) {
+							// Still reported as processing (e.g. a cache miss mid-finish): use the
+							// finished job's text in the Instagram shape.
+							response = {
+								statusCode: 200,
+								body: {
+									transcripts: [{ text: typeof job.transcript === 'string' ? job.transcript : '' }],
+									longVideo: true,
+								},
+							};
+						}
+					}
+					responseBody = response.body;
 
 					if (outputFormat === 'raw') {
 						returnData.push({ json: responseBody, pairedItem: { item: i } });
@@ -311,12 +336,64 @@ export class TranscriptMagic implements INodeType {
 	}
 }
 
-// Wrap the credentialed HTTP request so we can stamp the X-TM-Client header
-// and honor 429 Retry-After with a single retry.
+// Poll GET /api/podcast/jobs/:id (free) until a long-video job finishes.
+const JOB_POLL_MS = 5_000;
+const JOB_WAIT_MS = 10 * 60_000;
+
+async function waitForTranscriptJob(
+	this: IExecuteFunctions,
+	jobId: unknown,
+	itemIndex: number,
+): Promise<JsonObject> {
+	if (typeof jobId !== 'string' || !jobId) {
+		throw new NodeOperationError(
+			this.getNode(),
+			'This is a longer video and it is still transcribing. Run the node again in a minute; you will not be charged twice.',
+			{ itemIndex },
+		);
+	}
+	const deadline = Date.now() + JOB_WAIT_MS;
+	while (Date.now() < deadline) {
+		await sleep(JOB_POLL_MS);
+		let job: JsonObject;
+		try {
+			job = await callTranscriptMagic.call(this, {
+				method: 'GET',
+				url: `/api/podcast/jobs/${encodeURIComponent(jobId)}`,
+			});
+		} catch {
+			continue; // transient: keep waiting until the deadline
+		}
+		if (job.status === 'done') return job;
+		if (job.status === 'failed') {
+			const err = job.error as { message?: string } | undefined;
+			throw new NodeOperationError(
+				this.getNode(),
+				err?.message || 'The video could not be transcribed. You were not charged.',
+				{ itemIndex },
+			);
+		}
+	}
+	throw new NodeOperationError(
+		this.getNode(),
+		`Still transcribing after ${JOB_WAIT_MS / 60_000} minutes (job ${jobId}). Run the node again later; you will not be charged twice.`,
+		{ itemIndex },
+	);
+}
+
 async function callTranscriptMagic(
 	this: IExecuteFunctions,
 	opts: { method: 'GET' | 'POST'; url: string; body?: JsonObject },
 ): Promise<JsonObject> {
+	return (await callTranscriptMagicFull.call(this, opts)).body;
+}
+
+// Wrap the credentialed HTTP request so we can stamp the X-TM-Client header
+// and honor 429 Retry-After with a single retry.
+async function callTranscriptMagicFull(
+	this: IExecuteFunctions,
+	opts: { method: 'GET' | 'POST'; url: string; body?: JsonObject },
+): Promise<{ statusCode: number; body: JsonObject }> {
 	const requestOptions: IHttpRequestOptions = {
 		method: opts.method,
 		url: `${BASE_URL}${opts.url}`,
@@ -355,7 +432,7 @@ async function callTranscriptMagic(
 		}
 	}
 
-	return response.body;
+	return { statusCode: response.statusCode, body: response.body };
 }
 
 function headerValue(
