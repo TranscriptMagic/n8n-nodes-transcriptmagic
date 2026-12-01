@@ -2,6 +2,8 @@
 
 n8n community node for **[TranscriptMagic](https://transcriptmagic.com)** — fetch transcripts from YouTube, TikTok, Instagram, Facebook, LinkedIn, Rumble, and X (Twitter) videos, plus Twitch and Kick clips, directly inside your n8n workflows.
 
+An overview of the node, with a walkthrough per platform, is on the [TranscriptMagic n8n page](https://transcriptmagic.com/n8n/).
+
 ## Install
 
 ```bash
@@ -100,7 +102,9 @@ This call does not consume a credit.
 
 ## Links
 
+- [n8n node overview](https://transcriptmagic.com/n8n/)
 - [API documentation](https://docs.transcriptmagic.com)
+- [Transcript API overview and pricing](https://transcriptmagic.com/api/)
 - [TranscriptMagic homepage](https://transcriptmagic.com)
 - [Report an issue](https://github.com/TranscriptMagic/n8n-nodes-transcriptmagic/issues)
 
