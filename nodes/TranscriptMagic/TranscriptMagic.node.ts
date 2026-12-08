@@ -6,7 +6,7 @@ import type {
 	IHttpRequestOptions,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 import { version as PACKAGE_VERSION } from '../../package.json';
 
 // Read package version at module load so the X-TM-Client header always
@@ -82,8 +82,9 @@ export class TranscriptMagic implements INodeType {
 		defaults: {
 			name: 'TranscriptMagic',
 		},
-		inputs: ['main'],
-		outputs: ['main'],
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'transcriptMagicApi',
@@ -328,7 +329,11 @@ export class TranscriptMagic implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				// Both constructors return an error of their own class unchanged, so HTTP details survive.
+				if (error instanceof NodeApiError) {
+					throw new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i });
+				}
+				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 
