@@ -17,8 +17,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing (OIDC) needs npm 11.5.1 or newer: no NPM_TOKEN,
+      # and provenance is attached automatically.
+      - name: Update npm
+        run: npm install -g npm@latest
 
       - name: Install dependencies
         # --ignore-scripts skips native module compilation (isolated-vm, etc).
@@ -34,5 +39,3 @@ jobs:
 
       - name: Publish to npm with provenance
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
