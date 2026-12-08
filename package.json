@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-transcriptmagic",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "n8n community node for TranscriptMagic — fetch transcripts from YouTube, TikTok, Instagram, Facebook, LinkedIn, Rumble, and X videos, and Twitch and Kick clips.",
   "keywords": [
     "n8n-community-node-package",
@@ -63,5 +63,8 @@
     "prettier": "^3.2.5",
     "rimraf": "^5.0.5",
     "typescript": "^5.4.5"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
   }
 }

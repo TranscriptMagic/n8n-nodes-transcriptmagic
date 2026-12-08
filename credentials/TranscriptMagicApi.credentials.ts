@@ -2,12 +2,14 @@ import type {
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
+	Icon,
 	INodeProperties,
 } from 'n8n-workflow';
 
 export class TranscriptMagicApi implements ICredentialType {
 	name = 'transcriptMagicApi';
 	displayName = 'TranscriptMagic API';
+	icon: Icon = 'file:transcriptMagic.svg';
 	documentationUrl = 'https://docs.transcriptmagic.com/authentication';
 
 	properties: INodeProperties[] = [

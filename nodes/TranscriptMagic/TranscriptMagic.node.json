@@ -1,5 +1,5 @@
 {
-	"node": "n8n-nodes-base.transcriptMagic",
+	"node": "n8n-nodes-transcriptmagic.transcriptMagic",
 	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Communication", "Data & Storage"],
